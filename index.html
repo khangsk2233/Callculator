@@ -1,0 +1,282 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Casio fx-991EX — Web Simulator (single file)</title>
+  <style>
+    :root{
+      --bg:#0f1724; --panel:#081123; --key:#1e293b; --accent:#10b981; --text:#e6eef8; --muted:#94a3b8; --danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,'Helvetica Neue',Arial; background:linear-gradient(180deg,#051022 0%, #071428 100%); color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px}
+    .calc{width:420px; background:linear-gradient(180deg,var(--panel),#041021); border-radius:12px; box-shadow:0 12px 40px rgba(2,6,23,0.7); padding:18px}
+    .screen{background:rgba(255,255,255,0.03); border-radius:8px; padding:12px; min-height:76px; display:flex; flex-direction:column; justify-content:center; margin-bottom:12px}
+    .expr{font-size:13px; color:var(--muted); min-height:18px}
+    .display{font-size:22px; font-weight:600; text-align:right; word-break:break-all}
+    .btn-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:8px}
+    button.key{background:linear-gradient(180deg,#0b1220,#0f1724); border:1px solid rgba(255,255,255,0.03); color:var(--text); padding:12px; border-radius:8px; font-size:14px; cursor:pointer}
+    button.key:hover{transform:translateY(-2px); box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    button.op{background:linear-gradient(180deg,#062024,#08303a); color:var(--accent)}
+    button.fn{background:linear-gradient(180deg,#16202b,#0f1b26)}
+    button.del{background:linear-gradient(180deg,#371826,#4b1a2a); color:var(--text)}
+    .wide{grid-column:span 2}
+    .span3{grid-column:span 3}
+    .small{padding:8px; font-size:13px}
+    .controls{display:flex; gap:8px; margin-bottom:8px}
+    .opt-panel{display:flex; gap:8px; align-items:center}
+    .foot{margin-top:10px; font-size:12px; color:var(--muted); text-align:center}
+    .status{font-size:12px; color:var(--muted)}
+    .kbd{user-select:none}
+    @media (max-width:480px){.calc{width:98%}}
+  </style>
+</head>
+<body>
+  <div class="calc">
+    <div class="screen">
+      <div class="expr" id="expr">&nbsp;</div>
+      <div class="display kbd" id="display">0</div>
+    </div><div class="controls">
+  <div class="opt-panel">
+    <button class="key" id="btn-OPTN">OPTN</button>
+    <button class="key" id="btn-CALC">CALC</button>
+    <button class="key del" id="btn-DEL">DEL</button>
+    <button class="key del" id="btn-AC">AC</button>
+  </div>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center">
+    <div class="status" id="mode">Mode: DEG</div>
+  </div>
+</div>
+
+<div class="btn-grid" id="buttons">
+  <!-- Row 1 -->
+  <button class="key fn" data-val="sin(">sin</button>
+  <button class="key fn" data-val="cos(">cos</button>
+  <button class="key fn" data-val="tan(">tan</button>
+  <button class="key fn" data-val="log(">log</button>
+  <button class="key fn" data-val="ln(">ln</button>
+  <button class="key fn" id="btn-Sd">S⇔D</button>
+
+  <!-- Row 2 -->
+  <button class="key" data-val="(">(</button>
+  <button class="key" data-val=")">)</button>
+  <button class="key" data-val="^">x^</button>
+  <button class="key" data-val="sqrt(">√</button>
+  <button class="key" id="btn-x2" data-val="^2">x²</button>
+  <button class="key" id="btn-rec" data-val="rec">x⁻¹</button>
+
+  <!-- Row 3 -->
+  <button class="key" data-val="7">7</button>
+  <button class="key" data-val="8">8</button>
+  <button class="key" data-val="9">9</button>
+  <button class="key op" data-val="/">÷</button>
+  <button class="key op" data-val="*">×</button>
+  <button class="key" data-val="Ans" id="btn-Ans">Ans</button>
+
+  <!-- Row 4 -->
+  <button class="key" data-val="4">4</button>
+  <button class="key" data-val="5">5</button>
+  <button class="key" data-val="6">6</button>
+  <button class="key op" data-val="+">+</button>
+  <button class="key op" data-val="-">-</button>
+  <button class="key" id="btn-x10">x10^x</button>
+
+  <!-- Row 5 -->
+  <button class="key" data-val="1">1</button>
+  <button class="key" data-val="2">2</button>
+  <button class="key" data-val="3">3</button>
+  <button class="key span3 wide op" id="btn-equals">=</button>
+  <button class="key" data-val="0">0</button>
+  <button class="key" data-val=".">.</button>
+
+  <!-- Row 6 Memory & Extras -->
+  <button class="key fn" id="btn-STO">STO</button>
+  <button class="key fn" id="btn-Mplus">M+</button>
+  <button class="key fn" id="btn-ENG">ENG</button>
+  <button class="key fn" id="btn-ACalc">CALC Mode</button>
+  <button class="key fn" id="btn-OPTN2">Options</button>
+  <button class="key fn" id="btn-toggle">DEG/RAD</button>
+</div>
+
+<div class="foot">
+  <div>Memory: <span id="memoryVal">0</span> — Last Ans: <span id="lastAns">0</span></div>
+  <div style="margin-top:6px">Tip: use buttons to build expressions. "S⇔D" toggles fraction/decimal of current result.</div>
+</div>
+
+  </div>  <script>
+    // Single-file Casio-like simulator
+    const displayEl = document.getElementById('display');
+    const exprEl = document.getElementById('expr');
+    const memoryValEl = document.getElementById('memoryVal');
+    const lastAnsEl = document.getElementById('lastAns');
+
+    let memory = 0;
+    let lastAns = 0;
+    let current = '';
+    let modeDeg = true; // DEG default
+    let showFraction = false;
+
+    function updateScreen(){
+      exprEl.textContent = current || '\u00A0';
+    }
+
+    function setDisplay(v){
+      displayEl.textContent = v;
+    }
+
+    function safeEval(input){
+      // Convert common tokens to JS/Math equivalents
+      let s = input.replace(/×/g,'*').replace(/÷/g,'/')
+                   .replace(/Ans/g, String(lastAns))
+                   .replace(/\^/g, '**');
+      // Replace sqrt( with Math.sqrt(
+      s = s.replace(/sqrt/g, 'Math.sqrt(');
+      // functions
+      s = s.replace(/\b(sin|cos|tan)\(/g, (m,fn) => `Math.${fn}(`);
+      s = s.replace(/\blog\(/g, 'Math.log10(');
+      s = s.replace(/\bln\(/g, 'Math.log(');
+      // If degree mode, wrap trig inputs with conversion
+      if(modeDeg){
+        s = s.replace(/Math\.sin\(([^)]+)/g, (m,inside)=>`Math.sin((${inside})*Math.PI/180)`);
+        s = s.replace(/Math\.cos([^)]+)/g, (m,inside)=>`Math.cos((${inside})*Math.PI/180)`);
+        s = s.replace(/Math\.tan([^)]+)/g, (m,inside)=>`Math.tan((${inside})*Math.PI/180)`);
+      }
+      try{
+        // Use Function to evaluate safely-ish
+        // eslint-disable-next-line no-new-func
+        const fn = new Function('return ('+s+');');
+        const val = fn();
+        if(typeof val === 'number' && !isFinite(val)) throw new Error('Math error');
+        return val;
+      }catch(e){
+        return null;
+      }
+    }
+
+    function toFraction(x, maxDen=1000000){
+      // Continued fraction algorithm
+      if(!isFinite(x)) return null;
+      const sign = x < 0 ? -1 : 1;
+      x = Math.abs(x);
+      const eps = 1e-12;
+      let a = Math.floor(x);
+      if (Math.abs(a - x) < eps) return `${sign*a}/1`;
+      let h1=1,h2=0,k1=0,k2=1,b=x;
+      while(true){
+        let ai = Math.floor(b);
+        let h = ai*h1 + h2;
+        let k = ai*k1 + k2;
+        if(k > maxDen) break;
+        if(Math.abs(x - h/k) < eps) return `${sign*h}/${k}`;
+        h2=h1; h1=h; k2=k1; k1=k;
+        b = 1/(b - ai);
+      }
+      return `${sign*h1}/${k1}`;
+    }
+
+    // Button handling
+    document.querySelector('.calc').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const val = btn.dataset.val;
+      switch(btn.id){
+        case 'btn-DEL':
+          current = current.slice(0,-1);
+          updateScreen();
+          return;
+        case 'btn-AC':
+          current = '';
+          setDisplay('0');
+          updateScreen();
+          return;
+        case 'btn-OPTN':
+        case 'btn-OPTN2':
+          alert('Options: This demo supports basic functions. OPTN would open advanced menus on a real calculator.');
+          return;
+        case 'btn-CALC':
+        case 'btn-ACalc':
+          // try to evaluate current expression
+          calc(); return;
+        case 'btn-equals':
+          calc(); return;
+        case 'btn-Sd':
+          // toggle fraction/decimal on last result
+          showFraction = !showFraction;
+          displayResultAs(lastAns);
+          return;
+        case 'btn-x2':
+          current += '**2'; updateScreen(); return;
+        case 'btn-rec':
+          // reciprocal
+          current = `1/(${current||'1'})`; updateScreen(); return;
+        case 'btn-x10':
+          // multiply by 10^ ? We'll insert *10^(
+          current += '*10**'; updateScreen(); return;
+        case 'btn-STO':
+          // store the current displayed value into memory
+          const valToStore = safeEval(current) ?? lastAns;
+          if(valToStore!=null){ memory = valToStore; memoryValEl.textContent = String(memory); }
+          return;
+        case 'btn-Mplus':
+          const addVal = safeEval(current) ?? lastAns;
+          if(addVal!=null){ memory += addVal; memoryValEl.textContent = String(memory); }
+          return;
+        case 'btn-ENG':
+          const v = safeEval(current);
+          if(v==null){ setDisplay('Error'); return; }
+          setDisplay(toEngineering(v));
+          return;
+        case 'btn-toggle':
+          modeDeg = !modeDeg; document.getElementById('mode').textContent = 'Mode: '+(modeDeg? 'DEG':'RAD'); return;
+        case 'btn-Ans':
+          current += 'Ans'; updateScreen(); return;
+        default:
+          // insert value if any
+          if(val) { current += val; updateScreen(); }
+      }
+    });
+
+    function toEngineering(num){
+      if(!isFinite(num)) return String(num);
+      if(num===0) return '0';
+      const sign = num<0?'-':'';
+      num = Math.abs(num);
+      const exponent = Math.floor(Math.log10(num));
+      const engExp = exponent - (exponent % 3);
+      const mant = num / Math.pow(10, engExp);
+      return `${sign}${mant}e${engExp}`;
+    }
+
+    function displayResultAs(value){
+      if(value==null) return setDisplay('Error');
+      if(showFraction){
+        const frac = toFraction(value);
+        setDisplay(frac+' ≈ '+value);
+      } else {
+        setDisplay(String(value));
+      }
+    }
+
+    function calc(){
+      const val = safeEval(current || String(lastAns));
+      if(val==null){ setDisplay('Error'); return; }
+      lastAns = val; lastAnsEl.textContent = String(lastAns);
+      displayResultAs(lastAns);
+      current = '';
+    }
+
+    // keyboard support (simple)
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter'){ calc(); e.preventDefault(); }
+      else if(e.key === 'Backspace'){ current = current.slice(0,-1); updateScreen(); }
+      else if(/^[0-9.+\-*/()^]$/.test(e.key)) { current += e.key; updateScreen(); }
+    });
+
+    // init
+    updateScreen();
+    setDisplay('0');
+    memoryValEl.textContent = String(memory);
+    lastAnsEl.textContent = String(lastAns);
+  </script></body>
+</html>
